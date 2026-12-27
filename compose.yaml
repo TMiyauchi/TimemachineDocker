@@ -56,4 +56,4 @@ volumes:
     driver_opts:
       type: cifs
       device: "//${NAS_IP:?Set NAS_IP}/${NAS_SHARE:?Set NAS_SHARE}"
-      o: "addr=${NAS_IP},vers=3.0,username=${NAS_USER:?Set NAS_USER},password=${NAS_PASSWORD:?Set NAS_PASSWORD},uid=10001,gid=10001,forceuid,forcegid,file_mode=0600,dir_mode=0700,cache=strict"
+      o: "addr=${NAS_IP},vers=3.0,iocharset=utf8,username=${NAS_USER:?Set NAS_USER},password=${NAS_PASSWORD:?Set NAS_PASSWORD},uid=10001,gid=10001,forceuid,forcegid,file_mode=0600,dir_mode=0700,cache=strict"

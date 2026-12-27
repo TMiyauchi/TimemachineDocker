@@ -94,6 +94,15 @@ docker compose ps
 
 ## トラブルシューティング
 
+### NAS と Docker で日本語の名前が違う、既存のバックアップが見つからない
+
+NAS に直接接続したときと Docker 経由で接続したときで、日本語の「の」が `?` になったり文字化けしたりすると、Time Machine が既存のイメージを見つけられずに新しいバックアップを作ることがあります。CIFS マウントに `iocharset=utf8` を指定して解消しました。既存の Docker ボリュームには設定変更が自動で反映されません。
+
+1. `tmutil stopbackup` で停止し、`tmutil status` で `Running = 0` を確認します。使用中のイメージと共有を取り出し、`docker compose down` で停止します。
+2. `docker volume inspect --format '{{.Options.type}}' timemachinedocker_nas` で対象が `cifs` であることを確認します。プロジェクト名が異なる場合はボリューム名を読み替えます。マウント定義だけを `docker volume rm timemachinedocker_nas` で削除し、`metadata` は保持します。
+3. `docker compose up -d --build --wait` で再作成します。複数のイメージがある場合は名前だけで判断せず、更新日時、MachineID、スナップショット履歴を照合します。未完了のイメージを退避する場合は、使用中でないことを確認してください。NAS 直下の `.tm-paused/` は Mac 向けの共有から除外されます。退避したデータも NAS の容量を消費します。
+4. 再開後は `hdiutil info` と `tmutil status` で実際の接続先を確認します。既存のイメージが見えても、復元を確認するまでは過去のデータを削除しないでください。
+
 ### ビルド成功後に Samba が unhealthy になり、Bonjour も起動しない
 
 `docker compose logs --tail 50 timemachine` で最初のエラーを確認します。検証環境では NAS へのファイル作成は成功し、拡張属性の書き込みで `setfattr: Operation not supported` が発生しました。Bonjour は Samba の正常起動を待つため、両方が止まって見えます。
