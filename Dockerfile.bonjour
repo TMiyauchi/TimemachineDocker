@@ -1,0 +1,6 @@
+FROM ubuntu:24.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-zeroconf \
+    && rm -rf /var/lib/apt/lists/*
+COPY bonjour.py /app/bonjour.py
+USER 10001:10001
+ENTRYPOINT ["python3", "-u", "/app/bonjour.py"]

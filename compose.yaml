@@ -1,0 +1,59 @@
+services:
+  timemachine:
+    build: .
+    image: local/timemachine:ubuntu24.04
+    restart: unless-stopped
+    stop_grace_period: 2m
+    ports:
+      - "${LISTEN_IP:-127.0.0.1}:${SMB_PORT:-445}:445/tcp"
+    environment:
+      TM_BACKUP_INTERVAL: ${TM_BACKUP_INTERVAL:-3600}
+      TM_XATTR: ${TM_XATTR:-native}
+      TM_USER: ${TM_USER:?Set TM_USER}
+    secrets:
+      - tm_password
+    volumes:
+      - status:/status
+      - metadata:/var/lib/tm-metadata
+      - type: volume
+        source: nas
+        target: /backups
+        volume:
+          nocopy: true
+    healthcheck:
+      test: ["CMD-SHELL", "smbcontrol smbd ping && touch /status/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  bonjour:
+    build:
+      context: .
+      dockerfile: Dockerfile.bonjour
+    image: local/timemachine-bonjour:ubuntu24.04
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      timemachine:
+        condition: service_healthy
+    environment:
+      SMB_PORT: ${SMB_PORT:-445}
+      LISTEN_IP: ${LISTEN_IP:-127.0.0.1}
+    volumes:
+      - status:/status:ro
+    read_only: true
+    cap_drop: [ALL]
+
+secrets:
+  tm_password:
+    environment: TM_PASSWORD
+
+volumes:
+  metadata:
+  status:
+  nas:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: "//${NAS_IP:?Set NAS_IP}/${NAS_SHARE:?Set NAS_SHARE}"
+      o: "addr=${NAS_IP},vers=3.0,username=${NAS_USER:?Set NAS_USER},password=${NAS_PASSWORD:?Set NAS_PASSWORD},uid=10001,gid=10001,forceuid,forcegid,file_mode=0600,dir_mode=0700,cache=strict"

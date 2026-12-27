@@ -1,0 +1,18 @@
+# Credentials and local overrides
+.env
+.env.*
+!.env.example
+tm_password
+compose.override.y*ml
+
+# Local builds, logs and backup data
+/tm-port
+.DS_Store
+__pycache__/
+*.pyc
+*.log
+*.sparsebundle/
+*.backupbundle/
+.tm-metadata/
+*.tdb
+*.tdb.*

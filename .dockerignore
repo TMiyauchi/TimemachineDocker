@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!smb.conf
+!entrypoint.sh
+!bonjour.py
+!metadata.py
