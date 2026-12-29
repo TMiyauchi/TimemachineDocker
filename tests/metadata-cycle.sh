@@ -2,7 +2,7 @@
 # Run after docker compose build timemachine. No NAS or production volumes.
 set -eu
 name=tm-db-test-$(openssl rand -hex 8)
-img=local/timemachine:ubuntu24.04
+img=local/timemachine:trixie
 pass=$(mktemp)
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true; docker volume rm "$name"; rm -f "$pass"' EXIT
 openssl rand -hex 16 > "$pass"

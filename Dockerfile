@@ -1,6 +1,6 @@
-FROM ubuntu:24.04
+FROM debian:trixie-slim
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        samba samba-vfs-modules attr \
+        samba samba-vfs-modules attr tdb-tools python3-tdb \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin tmbackup
 COPY smb.conf /etc/samba/smb.conf

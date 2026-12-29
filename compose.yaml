@@ -1,7 +1,7 @@
 services:
   timemachine:
     build: .
-    image: local/timemachine:ubuntu24.04
+    image: local/timemachine:trixie
     restart: unless-stopped
     stop_grace_period: 2m
     ports:
@@ -16,7 +16,7 @@ services:
       - status:/status
       - metadata:/var/lib/tm-metadata
       - type: volume
-        source: nas
+        source: nas-${TM_XATTR:-native}
         target: /backups
         volume:
           nocopy: true
@@ -51,9 +51,20 @@ secrets:
 volumes:
   metadata:
   status:
-  nas:
+  # Docker mounts CIFS before the container starts. Keep the tested volume
+  # name for disabled and the original server inode mapping for xattr.tdb.
+  nas-disabled: &nas
+    name: "${COMPOSE_PROJECT_NAME}_nas${NAS_SMB_VERSION:+_${NAS_SMB_VERSION}}_noserverino"
     driver: local
     driver_opts:
       type: cifs
       device: "//${NAS_IP:?Set NAS_IP}/${NAS_SHARE:?Set NAS_SHARE}"
-      o: "addr=${NAS_IP},vers=3.0,iocharset=utf8,username=${NAS_USER:?Set NAS_USER},password=${NAS_PASSWORD:?Set NAS_PASSWORD},uid=10001,gid=10001,forceuid,forcegid,file_mode=0600,dir_mode=0700,cache=strict"
+      o: "addr=${NAS_IP},vers=${NAS_SMB_VERSION:-3.0},iocharset=utf8,username=${NAS_USER:?Set NAS_USER},password=${NAS_PASSWORD:?Set NAS_PASSWORD},uid=10001,gid=10001,forceuid,forcegid,file_mode=0600,dir_mode=0700,cache=strict,noserverino"
+  nas-native: *nas
+  nas-tdb:
+    name: "${COMPOSE_PROJECT_NAME}_nas${NAS_SMB_VERSION:+_${NAS_SMB_VERSION}}"
+    driver: local
+    driver_opts:
+      type: cifs
+      device: "//${NAS_IP:?Set NAS_IP}/${NAS_SHARE:?Set NAS_SHARE}"
+      o: "addr=${NAS_IP},vers=${NAS_SMB_VERSION:-3.0},iocharset=utf8,username=${NAS_USER:?Set NAS_USER},password=${NAS_PASSWORD:?Set NAS_PASSWORD},uid=10001,gid=10001,forceuid,forcegid,file_mode=0600,dir_mode=0700,cache=strict"

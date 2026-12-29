@@ -11,7 +11,16 @@ if [ "$current" != "$TM_USER" ]; then
     usermod -l "$TM_USER" "$current"
 fi
 case "${TM_XATTR:-native}" in
-    native) ;;
+    native) : > /etc/samba/tm-metadata.conf ;;
+    disabled)
+        cat > /etc/samba/tm-metadata.conf <<'EOF'
+    vfs objects = catia fruit streams_xattr
+    fruit:posix_rename = yes
+    ea support = no
+    store dos attributes = no
+    map archive = no
+EOF
+        ;;
     tdb)
         mountpoint -q /var/lib/tm-metadata || { echo 'Missing metadata volume' >&2; exit 1; }
         # Keep file IDs independent of the CIFS device number after remounts.
@@ -22,14 +31,14 @@ case "${TM_XATTR:-native}" in
     xattr_tdb:file = /var/lib/tm-metadata/xattr.tdb
 EOF
         ;;
-    *) echo 'TM_XATTR must be native or tdb' >&2; exit 1 ;;
+    *) echo 'TM_XATTR must be native, tdb or disabled' >&2; exit 1 ;;
 esac
 runuser -u "$TM_USER" -- sh -eu -c '
     probe=$(mktemp /backups/.tm-check.XXXXXXXX)
     trap '\''rm -f "$probe"'\'' EXIT
     printf ok > "$probe"
     test "$(cat "$probe")" = ok
-    [ "${TM_XATTR:-native}" = tdb ] && exit 0
+    [ "${TM_XATTR:-native}" = native ] || exit 0
     setfattr -n user.tmcheck -v ok "$probe"
     test "$(getfattr --only-values -n user.tmcheck "$probe" 2>/dev/null)" = ok
 ' || { echo 'NAS probe failed. Check write access and TM_XATTR.' >&2; exit 1; }
